@@ -40,6 +40,6 @@ If Microsoft's `MicrosoftTeams` PowerShell module is missing, the tool asks befo
 
 ## Coming from version 1.0?
 
-On a Windows whose date format does not use slashes, such as German, version 1.0 sent dates in a format Teams does not accept. It still reported success. **Check in the Teams admin center whether your holidays are really there.** Running 2.0 adds the missing ones.
+On a Windows whose date format does not use slashes, such as German, version 1.0 sent dates as `25.12.2026`. Microsoft documents only `25/12/2026`. If Teams refused them, version 1.0 still reported success. **Check in the Teams admin center whether your holidays are really there.** Running 2.0 adds the missing ones.
 
 [MIT](LICENSE) · [Changelog](CHANGELOG.md) · made by [Lxap](https://github.com/lxap-dev)

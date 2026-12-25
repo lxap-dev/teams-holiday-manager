@@ -32,5 +32,3 @@ jobs:
             foreach ($parameter in $calls[$name]) { if (-not $command.Parameters.ContainsKey($parameter)) { throw "$name has no parameter $parameter" } }
           }
           "MicrosoftTeams $((Get-Module MicrosoftTeams).Version): all commands and parameters exist"
-          foreach ($date in '25/12/2026', '25.12.2026') { try { New-CsOnlineDateTimeRange -Start $date -ErrorAction Stop | Out-String; "$date accepted" } catch { "$date rejected: $($_.Exception.Message)" } }
-          exit 0

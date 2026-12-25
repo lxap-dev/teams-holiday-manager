@@ -16,7 +16,8 @@ jobs:
         run: ./tests/run.ps1
       - name: PowerShell 7
         shell: pwsh
-        run: ./tests/run.ps1
+        # Several processes, because each one orders hashtables differently.
+        run: foreach ($i in 1..8) { pwsh -NoProfile -File ./tests/run.ps1; if ($LASTEXITCODE) { exit 1 } }
   teams-module:
     # Checks our calls against Microsoft's real module, without signing in.
     runs-on: windows-latest

@@ -1,4 +1,4 @@
-﻿# Teams Holiday Manager 2.0.0 - https://github.com/lxap-dev/teams-holiday-manager
+﻿# Teams Holiday Manager 2.0.1 - https://github.com/lxap-dev/teams-holiday-manager
 # Creates public holiday schedules in Microsoft Teams. Nothing is written before you confirm.
 
 $ApiUrl = 'https://nagerholidays.com/api/v3'
@@ -106,9 +106,10 @@ function Show-HolidayForm([scriptblock]$OnShown) {
     $cmbRegion = Add-Control ComboBox 290 76 250 26 @{ DropDownStyle = 'DropDownList' }
     $year = (Get-Date).Year
     $null = Add-Control Label 20 118 70 20 @{ Text = '&From year' }
-    $numFrom = Add-Control NumericUpDown 92 115 70 24 @{ Minimum = $year; Maximum = $year + 10; Value = $year }
+    # Ordered, because PowerShell 7 shuffles a plain hashtable and the year is invalid before the maximum is set.
+    $numFrom = Add-Control NumericUpDown 92 115 70 24 ([ordered]@{ Minimum = $year; Maximum = $year + 10; Value = $year })
     $null = Add-Control Label 182 118 55 20 @{ Text = '&To year' }
-    $numTo = Add-Control NumericUpDown 240 115 70 24 @{ Minimum = $year; Maximum = $year + 10; Value = $year + 1 }
+    $numTo = Add-Control NumericUpDown 240 115 70 24 ([ordered]@{ Minimum = $year; Maximum = $year + 10; Value = $year + 1 })
     $btnReload = Add-Control Button 440 113 100 28 @{ Text = 'Re&load' }
     $lblStatus = Add-Control Label 20 154 520 18 @{ Font = New-Object System.Drawing.Font('Segoe UI', 9, $bold) }
     $list = Add-Control CheckedListBox 20 176 520 290 @{ CheckOnClick = $true; IntegralHeight = $false; HorizontalScrollbar = $true; AccessibleName = 'Holidays to create' }

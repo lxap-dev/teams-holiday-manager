@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1 (2026-12-25)
+
+- Fixed: in PowerShell 7 the window sometimes failed to open
+
 ## 2.0.0 (2026-12-25)
 
 Fixed

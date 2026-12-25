@@ -1,0 +1,36 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Windows PowerShell 5.1
+        shell: powershell
+        run: ./tests/run.ps1
+      - name: PowerShell 7
+        shell: pwsh
+        run: ./tests/run.ps1
+  teams-module:
+    # Checks our calls against Microsoft's real module, without signing in.
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - shell: pwsh
+        run: |
+          Install-Module MicrosoftTeams -Scope CurrentUser -Force -AllowClobber
+          Import-Module MicrosoftTeams
+          $calls = @{ 'Connect-MicrosoftTeams' = @(); 'Disconnect-MicrosoftTeams' = @(); 'Get-CsOnlineSchedule' = @(); 'New-CsOnlineDateTimeRange' = 'Start', 'End'; 'New-CsOnlineSchedule' = 'Name', 'FixedSchedule', 'DateTimeRanges' }
+          foreach ($name in $calls.Keys) {
+            $command = Get-Command $name -ErrorAction Stop
+            foreach ($parameter in $calls[$name]) { if (-not $command.Parameters.ContainsKey($parameter)) { throw "$name has no parameter $parameter" } }
+          }
+          "MicrosoftTeams $((Get-Module MicrosoftTeams).Version): all commands and parameters exist"
+          foreach ($date in '25/12/2026', '25.12.2026') { try { New-CsOnlineDateTimeRange -Start $date -ErrorAction Stop | Out-String; "$date accepted" } catch { "$date rejected: $($_.Exception.Message)" } }
+          exit 0

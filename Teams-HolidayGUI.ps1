@@ -1,378 +1,224 @@
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -AssemblyName System.Drawing
+﻿# Teams Holiday Manager 2.0.0 - https://github.com/lxap-dev/teams-holiday-manager
+# Creates public holiday schedules in Microsoft Teams. Nothing is written before you confirm.
 
-# --- MAIN WINDOW (Windows 11 Fluent Style) ---
-$form = New-Object System.Windows.Forms.Form
-$form.Text = "Teams Global Holiday Manager - Win11 Edition"
-$form.Size = New-Object System.Drawing.Size(540, 680)
-$form.StartPosition = "CenterScreen"
-$form.FormBorderStyle = "FixedDialog"
-$form.MaximizeBox = $false
-$form.BackColor = [System.Drawing.Color]::FromArgb(243, 243, 243)
+$ApiUrl = 'https://nagerholidays.com/api/v3'
 
-# --- HEADER ---
-$lblHeader = New-Object System.Windows.Forms.Label
-$lblHeader.Location = New-Object System.Drawing.Point(25, 20)
-$lblHeader.Size = New-Object System.Drawing.Size(480, 35)
-$lblHeader.Text = "Teams Global Holiday Manager"
-$lblHeader.Font = New-Object System.Drawing.Font("Segoe UI", 16, [System.Drawing.FontStyle]::Bold)
-$lblHeader.ForeColor = [System.Drawing.Color]::FromArgb(0, 95, 184)
-$form.Controls.Add($lblHeader)
-
-# --- SELECT COUNTRY ---
-$lblCountry = New-Object System.Windows.Forms.Label
-$lblCountry.Location = New-Object System.Drawing.Point(25, 70)
-$lblCountry.Size = New-Object System.Drawing.Size(480, 20)
-$lblCountry.Text = "Select Country (Worldwide):"
-$lblCountry.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
-$form.Controls.Add($lblCountry)
-
-$cmbCountry = New-Object System.Windows.Forms.ComboBox
-$cmbCountry.Location = New-Object System.Drawing.Point(25, 95)
-$cmbCountry.Size = New-Object System.Drawing.Size(480, 30)
-$cmbCountry.DropDownStyle = "DropDownList"
-$cmbCountry.Font = New-Object System.Drawing.Font("Segoe UI", 10)
-
-# Complete global list of countries (Alphabetical by ISO code)
-$globalCountries = [ordered]@{
-    "Afghanistan (AF)" = "AF"
-    "Albania (AL)" = "AL"
-    "Algeria (DZ)" = "DZ"
-    "Andorra (AD)" = "AD"
-    "Angola (AO)" = "AO"
-    "Antigua and Barbuda (AG)" = "AG"
-    "Argentina (AR)" = "AR"
-    "Armenia (AM)" = "AM"
-    "Australia (AU)" = "AU"
-    "Austria (AT)" = "AT"
-    "Azerbaijan (AZ)" = "AZ"
-    "Bahamas (BS)" = "BS"
-    "Bahrain (BH)" = "BH"
-    "Bangladesh (BD)" = "BD"
-    "Barbados (BB)" = "BB"
-    "Belarus (BY)" = "BY"
-    "Belgium (BE)" = "BE"
-    "Belize (BZ)" = "BZ"
-    "Benin (BJ)" = "BJ"
-    "Bhutan (BT)" = "BT"
-    "Bolivia (BO)" = "BO"
-    "Bosnia and Herzegovina (BA)" = "BA"
-    "Botswana (BW)" = "BW"
-    "Brazil (BR)" = "BR"
-    "Brunei (BN)" = "BN"
-    "Bulgaria (BG)" = "BG"
-    "Burkina Faso (BF)" = "BF"
-    "Burundi (BI)" = "BI"
-    "Cabo Verde (CV)" = "CV"
-    "Canada (CA)" = "CA"
-    "Central African Republic (CF)" = "CF"
-    "Chad (TD)" = "TD"
-    "Chile (CL)" = "CL"
-    "China (CN)" = "CN"
-    "Colombia (CO)" = "CO"
-    "Comoros (KM)" = "KM"
-    "Congo, Democratic Republic of the (CD)" = "CD"
-    "Congo, Republic of the (CG)" = "CG"
-    "Costa Rica (CR)" = "CR"
-    "Cote d'Ivoire (CI)" = "CI"
-    "Croatia (HR)" = "HR"
-    "Cuba (CU)" = "CU"
-    "Cyprus (CY)" = "CY"
-    "Czechia (CZ)" = "CZ"
-    "Denmark (DK)" = "DK"
-    "Djibouti (DJ)" = "DJ"
-    "Dominica (DM)" = "DM"
-    "Dominican Republic (DO)" = "DO"
-    "Ecuador (EC)" = "EC"
-    "Egypt (EG)" = "EG"
-    "El Salvador (SV)" = "SV"
-    "Eritrea (ER)" = "ER"
-    "Estonia (EE)" = "EE"
-    "Eswatini (SZ)" = "SZ"
-    "Ethiopia (ET)" = "ET"
-    "Fiji (FJ)" = "FJ"
-    "Finland (FI)" = "FI"
-    "France (FR)" = "FR"
-    "Gabon (GA)" = "GA"
-    "Gambia (GM)" = "GM"
-    "Georgia (GE)" = "GE"
-    "Germany (DE)" = "DE"
-    "Ghana (GH)" = "GH"
-    "Greece (GR)" = "GR"
-    "Grenada (GD)" = "GD"
-    "Guatemala (GT)" = "GT"
-    "Guinea (GN)" = "GN"
-    "Guinea-Bissau (GW)" = "GW"
-    "Guyana (GY)" = "GY"
-    "Haiti (HT)" = "HT"
-    "Honduras (HN)" = "HN"
-    "Hungary (HU)" = "HU"
-    "Iceland (IS)" = "IS"
-    "India (IN)" = "IN"
-    "Indonesia (ID)" = "ID"
-    "Iran (IR)" = "IR"
-    "Iraq (IQ)" = "IQ"
-    "Ireland (IE)" = "IE"
-    "Israel (IL)" = "IL"
-    "Italy (IT)" = "IT"
-    "Jamaica (JM)" = "JM"
-    "Japan (JP)" = "JP"
-    "Jordan (JO)" = "JO"
-    "Kazakhstan (KZ)" = "KZ"
-    "Kenya (KE)" = "KE"
-    "Kiribati (KI)" = "KI"
-    "Kuwait (KW)" = "KW"
-    "Kyrgyzstan (KG)" = "KG"
-    "Laos (LA)" = "LA"
-    "Latvia (LV)" = "LV"
-    "Lebanon (LB)" = "LB"
-    "Lesotho (LS)" = "LS"
-    "Liberia (LR)" = "LR"
-    "Libya (LY)" = "LY"
-    "Liechtenstein (LI)" = "LI"
-    "Lithuania (LT)" = "LT"
-    "Luxembourg (LU)" = "LU"
-    "Madagascar (MG)" = "MG"
-    "Malawi (MW)" = "MW"
-    "Malaysia (MY)" = "MY"
-    "Maldives (MV)" = "MV"
-    "Mali (ML)" = "ML"
-    "Malta (MT)" = "MT"
-    "Marshall Islands (MH)" = "MH"
-    "Mauritania (MR)" = "MR"
-    "Mauritius (MU)" = "MU"
-    "Mexico (MX)" = "MX"
-    "Micronesia (FM)" = "FM"
-    "Moldova (MD)" = "MD"
-    "Monaco (MC)" = "MC"
-    "Mongolia (MN)" = "MN"
-    "Montenegro (ME)" = "ME"
-    "Morocco (MA)" = "MA"
-    "Mozambique (MZ)" = "MZ"
-    "Myanmar (MM)" = "MM"
-    "Namibia (NA)" = "NA"
-    "Nauru (NR)" = "NR"
-    "Nepal (NP)" = "NP"
-    "Netherlands (NL)" = "NL"
-    "New Zealand (NZ)" = "NZ"
-    "Nicaragua (NI)" = "NI"
-    "Niger (NE)" = "NE"
-    "Nigeria (NG)" = "NG"
-    "North Korea (KP)" = "KP"
-    "North Macedonia (MK)" = "MK"
-    "Norway (NO)" = "NO"
-    "Oman (OM)" = "OM"
-    "Pakistan (PK)" = "PK"
-    "Palau (PW)" = "PW"
-    "Panama (PA)" = "PA"
-    "Papua New Guinea (PG)" = "PG"
-    "Paraguay (PY)" = "PY"
-    "Peru (PE)" = "PE"
-    "Philippines (PH)" = "PH"
-    "Poland (PL)" = "PL"
-    "Portugal (PT)" = "PT"
-    "Qatar (QA)" = "QA"
-    "Romania (RO)" = "RO"
-    "Russia (RU)" = "RU"
-    "Rwanda (RW)" = "RW"
-    "Saint Kitts and Nevis (KN)" = "KN"
-    "Saint Lucia (LC)" = "LC"
-    "Saint Vincent and the Grenadines (VC)" = "VC"
-    "Samoa (WS)" = "WS"
-    "San Marino (SM)" = "SM"
-    "Sao Tome and Principe (ST)" = "ST"
-    "Saudi Arabia (SA)" = "SA"
-    "Senegal (SN)" = "SN"
-    "Serbia (RS)" = "RS"
-    "Seychelles (SC)" = "SC"
-    "Sierra Leone (SL)" = "SL"
-    "Singapore (SG)" = "SG"
-    "Slovakia (SK)" = "SK"
-    "Slovenia (SI)" = "SI"
-    "Solomon Islands (SB)" = "SB"
-    "Somalia (SO)" = "SO"
-    "South Africa (ZA)" = "ZA"
-    "South Korea (KR)" = "KR"
-    "South Sudan (SS)" = "SS"
-    "Spain (ES)" = "ES"
-    "Sri Lanka (LK)" = "LK"
-    "Sudan (SD)" = "SD"
-    "Suriname (SR)" = "SR"
-    "Sweden (SE)" = "SE"
-    "Switzerland (CH)" = "CH"
-    "Syria (SY)" = "SY"
-    "Tajikistan (TJ)" = "TJ"
-    "Tanzania (TZ)" = "TZ"
-    "Thailand (TH)" = "TH"
-    "Timor-Leste (TL)" = "TL"
-    "Togo (TG)" = "TG"
-    "Tonga (TO)" = "TO"
-    "Trinidad and Tobago (TT)" = "TT"
-    "Tunisia (TN)" = "TN"
-    "Turkey (TR)" = "TR"
-    "Turkmenistan (TM)" = "TM"
-    "Tuvalu (TV)" = "TV"
-    "Uganda (UG)" = "UG"
-    "Ukraine (UA)" = "UA"
-    "United Arab Emirates (AE)" = "AE"
-    "United Kingdom (GB)" = "GB"
-    "USA (United States) (US)" = "US"
-    "Uruguay (UY)" = "UY"
-    "Uzbekistan (UZ)" = "UZ"
-    "Vanuatu (VU)" = "VU"
-    "Vatican City (VA)" = "VA"
-    "Venezuela (VE)" = "VE"
-    "Vietnam (VN)" = "VN"
-    "Yemen (YE)" = "YE"
-    "Zambia (ZM)" = "ZM"
-    "Zimbabwe (ZW)" = "ZW"
+# The API only knows codes. Everywhere else the code is shown as it is.
+$RegionNames = @{
+    'DE-BB' = 'Brandenburg'; 'DE-BE' = 'Berlin'; 'DE-BW' = 'Baden-Württemberg'; 'DE-BY' = 'Bayern'
+    'DE-HB' = 'Bremen'; 'DE-HE' = 'Hessen'; 'DE-HH' = 'Hamburg'; 'DE-MV' = 'Mecklenburg-Vorpommern'
+    'DE-NI' = 'Niedersachsen'; 'DE-NW' = 'Nordrhein-Westfalen'; 'DE-RP' = 'Rheinland-Pfalz'; 'DE-SH' = 'Schleswig-Holstein'
+    'DE-SL' = 'Saarland'; 'DE-SN' = 'Sachsen'; 'DE-ST' = 'Sachsen-Anhalt'; 'DE-TH' = 'Thüringen'
+    'AT-1' = 'Burgenland'; 'AT-2' = 'Kärnten'; 'AT-3' = 'Niederösterreich'; 'AT-4' = 'Oberösterreich'; 'AT-5' = 'Salzburg'
+    'AT-6' = 'Steiermark'; 'AT-7' = 'Tirol'; 'AT-8' = 'Vorarlberg'; 'AT-9' = 'Wien'
 }
 
-foreach ($key in $globalCountries.Keys) {
-    $cmbCountry.Items.Add($key) | Out-Null
+function Get-HolidayData([string]$Path) {
+    # The parentheses matter: Windows PowerShell 5.1 passes a JSON array on as one single object.
+    (Invoke-RestMethod -Uri "$ApiUrl/$Path" -TimeoutSec 20 -ErrorAction Stop) | Where-Object { $_ }
 }
-$cmbCountry.SelectedItem = "Germany (DE)"
-$form.Controls.Add($cmbCountry)
 
-# --- OPTIONS ---
-$chkXmas = New-Object System.Windows.Forms.CheckBox
-$chkXmas.Location = New-Object System.Drawing.Point(25, 145)
-$chkXmas.Size = New-Object System.Drawing.Size(480, 25)
-$chkXmas.Text = "Create holidays as optimized calendar blocks"
-$chkXmas.Font = New-Object System.Drawing.Font("Segoe UI", 9)
-$form.Controls.Add($chkXmas)
-
-# --- DATE RANGE ---
-$grpYears = New-Object System.Windows.Forms.GroupBox
-$grpYears.Location = New-Object System.Drawing.Point(25, 185)
-$grpYears.Size = New-Object System.Drawing.Size(480, 75)
-$grpYears.Text = " Planning Period "
-$grpYears.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
-$form.Controls.Add($grpYears)
-
-$lblFrom = New-Object System.Windows.Forms.Label
-$lblFrom.Location = New-Object System.Drawing.Point(20, 33)
-$lblFrom.Size = New-Object System.Drawing.Size(70, 20)
-$lblFrom.Text = "Start Year:"
-$lblFrom.Font = New-Object System.Drawing.Font("Segoe UI", 9)
-$grpYears.Controls.Add($lblFrom)
-
-$txtStartYear = New-Object System.Windows.Forms.TextBox
-$txtStartYear.Location = New-Object System.Drawing.Point(95, 30)
-$txtStartYear.Size = New-Object System.Drawing.Size(75, 25)
-$txtStartYear.Text = "2026"
-$txtStartYear.Font = New-Object System.Drawing.Font("Segoe UI", 9)
-$grpYears.Controls.Add($txtStartYear)
-
-$lblTo = New-Object System.Windows.Forms.Label
-$lblTo.Location = New-Object System.Drawing.Point(210, 33)
-$lblTo.Size = New-Object System.Drawing.Size(65, 20)
-$lblTo.Text = "End Year:"
-$lblTo.Font = New-Object System.Drawing.Font("Segoe UI", 9)
-$grpYears.Controls.Add($lblTo)
-
-$txtEndYear = New-Object System.Windows.Forms.TextBox
-$txtEndYear.Location = New-Object System.Drawing.Point(280, 30)
-$txtEndYear.Size = New-Object System.Drawing.Size(75, 25)
-$txtEndYear.Text = "2030"
-$txtEndYear.Font = New-Object System.Drawing.Font("Segoe UI", 9)
-$grpYears.Controls.Add($txtEndYear)
-
-# --- LOG WINDOW ---
-$txtLog = New-Object System.Windows.Forms.TextBox
-$txtLog.Location = New-Object System.Drawing.Point(25, 280)
-$txtLog.Size = New-Object System.Drawing.Size(480, 230)
-$txtLog.Multiline = $true
-$txtLog.ScrollBars = "Vertical"
-$txtLog.ReadOnly = $true
-$txtLog.BackColor = [System.Drawing.Color]::FromArgb(255, 255, 255)
-$txtLog.ForeColor = [System.Drawing.Color]::FromArgb(30, 30, 30)
-$txtLog.Font = New-Object System.Drawing.Font("Consolas", 9)
-$txtLog.Text = "Ready. Select a country to begin..."
-$form.Controls.Add($txtLog)
-
-# --- START BUTTON ---
-$btnRun = New-Object System.Windows.Forms.Button
-$btnRun.Location = New-Object System.Drawing.Point(25, 530)
-$btnRun.Size = New-Object System.Drawing.Size(480, 45)
-$btnRun.Text = "Create Holidays in Teams"
-$btnRun.BackColor = [System.Drawing.Color]::FromArgb(0, 95, 184)
-$btnRun.ForeColor = [System.Drawing.Color]::White
-$btnRun.Font = New-Object System.Drawing.Font("Segoe UI", 10, [System.Drawing.FontStyle]::Bold)
-$btnRun.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
-$btnRun.FlatAppearance.BorderSize = 0
-$form.Controls.Add($btnRun)
-
-# --- EXECUTION LOGIC ---
-$btnRun.Add_Click({
-    $startYear = 0
-    $endYear = 0
-    if (-not [int]::TryParse($txtStartYear.Text, [ref]$startYear) -or -not [int]::TryParse($txtEndYear.Text, [ref]$endYear)) {
-        [System.Windows.Forms.MessageBox]::Show("Please enter a valid year range.", "Invalid Input", [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Warning)
-        return
-    }
-
-    $btnRun.Enabled = $false
-    $txtLog.Text = "Connecting to Microsoft Teams...`r`n"
-    $form.Refresh()
-
-    try {
-        if (-not (Get-Module -ListAvailable -Name MicrosoftTeams)) {
-            Install-Module MicrosoftTeams -Scope CurrentUser -Force -AllowClobber
+function ConvertTo-Holiday($Entries, [string]$CountryCode) {
+    # Some countries list the same day twice, for example once as public and once as an observance.
+    $holidays = @(foreach ($group in ($Entries | Group-Object { "$($_.date)|$($_.localName)" })) {
+        $public = @($group.Group | Where-Object { $_.types -contains 'Public' })
+        $used = $(if ($public) { $public } else { $group.Group })
+        [pscustomobject]@{
+            Date = [datetime]::ParseExact($group.Group[0].date, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+            Name = $group.Group[0].localName
+            Nationwide = [bool]($used | Where-Object global)
+            Regions = @($used | ForEach-Object { $_.counties } | Where-Object { $_ } | Sort-Object -Unique)
+            Public = [bool]$public
+            ScheduleName = ''
         }
-        Import-Module MicrosoftTeams -ErrorAction Stop
-        Connect-MicrosoftTeams -ErrorAction Stop
-        
-        $SelectedKey = $cmbCountry.SelectedItem.ToString()
-        $CountryCode = $globalCountries[$SelectedKey]
-        $Prefix = "$CountryCode - Holiday"
+    })
+    foreach ($group in ($holidays | Group-Object { "$($_.Date.Year)|$($_.Name)" })) {
+        foreach ($holiday in $group.Group) {
+            # Same name on different days (Summer Bank Holiday in the UK) needs the full date to stay unique.
+            $when = $(if ($group.Count -gt 1) { $holiday.Date.ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) } else { $holiday.Date.Year })
+            $holiday.ScheduleName = "$CountryCode - Holiday - $($holiday.Name) ($when)"
+        }
+    }
+    $holidays | Sort-Object Date, Name
+}
 
-        $txtLog.AppendText("Fetching official holidays for $CountryCode...`r`n")
+function Test-HolidayApplies($Holiday, [string]$Region) {
+    $Holiday.Public -and ($Holiday.Nationwide -or ($Region -and $Holiday.Regions -contains $Region))
+}
+
+function Format-Holiday($Holiday) {
+    $note = $(if (-not $Holiday.Public) { '  (not a public holiday)' } elseif (-not $Holiday.Nationwide) { "  ($(($Holiday.Regions -replace '^[A-Z]+-', '') -join ', '))" })
+    "$($Holiday.Date.ToString('yyyy-MM-dd ddd', [Globalization.CultureInfo]::InvariantCulture))  $($Holiday.Name)$note"
+}
+
+function New-TeamsHoliday($Holidays, [scriptblock]$Log) {
+    $result = @{ Created = 0; Skipped = 0; Failed = 0 }
+    $existing = @(Get-CsOnlineSchedule -ErrorAction Stop | ForEach-Object { $_.Name })
+    # Teams accepts only d/m/yyyy. Without the invariant culture, a German Windows sends 25.12.2026.
+    $invariant = [Globalization.CultureInfo]::InvariantCulture
+    foreach ($holiday in $Holidays) {
+        if ($existing -contains $holiday.ScheduleName) {
+            $result.Skipped++
+            & $Log "Already there: $($holiday.ScheduleName)"
+            continue
+        }
+        try {
+            $range = New-CsOnlineDateTimeRange -Start $holiday.Date.ToString('d/M/yyyy', $invariant) -End $holiday.Date.AddDays(1).ToString('d/M/yyyy', $invariant) -ErrorAction Stop
+            New-CsOnlineSchedule -Name $holiday.ScheduleName -FixedSchedule -DateTimeRanges @($range) -ErrorAction Stop | Out-Null
+            $result.Created++
+            & $Log "Created: $($holiday.ScheduleName)"
+        } catch {
+            $result.Failed++
+            & $Log "FAILED: $($holiday.ScheduleName): $($_.Exception.Message)"
+        }
+    }
+    $result
+}
+
+function Show-Message([string]$Text, [string]$Buttons = 'OK', [string]$Icon = 'Information') {
+    "$([System.Windows.Forms.MessageBox]::Show($form, $Text, 'Teams Holiday Manager', $Buttons, $Icon))"
+}
+
+function Show-HolidayForm([scriptblock]$OnShown) {
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    [System.Windows.Forms.Application]::EnableVisualStyles()
+    # Older Windows Server versions do not offer TLS 1.2 by themselves.
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $blue = [System.Drawing.Color]::FromArgb(0, 95, 184)
+    $bold = [System.Drawing.FontStyle]::Bold
+    $state = @{ Cache = @{}; Holidays = @(); Filling = $false; Connected = $false }
+
+    $form = New-Object System.Windows.Forms.Form -Property @{
+        Text = 'Teams Holiday Manager'; ClientSize = New-Object System.Drawing.Size(560, 690); StartPosition = 'CenterScreen'
+        FormBorderStyle = 'FixedDialog'; MaximizeBox = $false; BackColor = [System.Drawing.Color]::FromArgb(243, 243, 243)
+        Font = New-Object System.Drawing.Font('Segoe UI', 9)
+    }
+    function Add-Control([string]$Type, [int]$X, [int]$Y, [int]$Width, [int]$Height, $Property = @{}) {
+        $control = New-Object "System.Windows.Forms.$Type" -Property $Property
+        $control.SetBounds($X, $Y, $Width, $Height)
+        $form.Controls.Add($control)
+        $control
+    }
+    $null = Add-Control Label 20 14 520 32 @{ Text = 'Teams Holiday Manager'; ForeColor = $blue; Font = New-Object System.Drawing.Font('Segoe UI', 16, $bold) }
+    $null = Add-Control Label 20 56 250 18 @{ Text = '&Country' }
+    $cmbCountry = Add-Control ComboBox 20 76 250 26 @{ DropDownStyle = 'DropDownList' }
+    $null = Add-Control Label 290 56 250 18 @{ Text = '&Region' }
+    $cmbRegion = Add-Control ComboBox 290 76 250 26 @{ DropDownStyle = 'DropDownList' }
+    $year = (Get-Date).Year
+    $null = Add-Control Label 20 118 70 20 @{ Text = '&From year' }
+    $numFrom = Add-Control NumericUpDown 92 115 70 24 @{ Minimum = $year; Maximum = $year + 10; Value = $year }
+    $null = Add-Control Label 182 118 55 20 @{ Text = '&To year' }
+    $numTo = Add-Control NumericUpDown 240 115 70 24 @{ Minimum = $year; Maximum = $year + 10; Value = $year + 1 }
+    $btnReload = Add-Control Button 440 113 100 28 @{ Text = 'Re&load' }
+    $lblStatus = Add-Control Label 20 154 520 18 @{ Font = New-Object System.Drawing.Font('Segoe UI', 9, $bold) }
+    $list = Add-Control CheckedListBox 20 176 520 290 @{ CheckOnClick = $true; IntegralHeight = $false; HorizontalScrollbar = $true; AccessibleName = 'Holidays to create' }
+    $txtLog = Add-Control TextBox 20 478 520 140 @{ Multiline = $true; ReadOnly = $true; ScrollBars = 'Vertical'; BackColor = [System.Drawing.Color]::White; Font = New-Object System.Drawing.Font('Consolas', 9); AccessibleName = 'Log' }
+    $btnCreate = Add-Control Button 20 630 520 44 @{ Text = 'Create in Teams'; Enabled = $false; BackColor = $blue; ForeColor = [System.Drawing.Color]::White; FlatStyle = 'Flat'; Font = New-Object System.Drawing.Font('Segoe UI', 10, $bold) }
+
+    function Write-Log([string]$Text) { $txtLog.AppendText("$Text`r`n"); $form.Refresh() }
+    function Update-Count([int]$Count = $list.CheckedItems.Count) {
+        $lblStatus.Text = "$Count of $($list.Items.Count) upcoming holidays selected"
+        $btnCreate.Enabled = $Count -gt 0
+    }
+    function Update-List {
+        $state.Filling = $true
+        $list.Items.Clear()
+        $region = $(if ($cmbRegion.SelectedItem) { $cmbRegion.SelectedItem.Code })
+        foreach ($holiday in $state.Holidays) { [void]$list.Items.Add((Format-Holiday $holiday), [bool](Test-HolidayApplies $holiday $region)) }
+        $state.Filling = $false
+        Update-Count
+    }
+    function Update-Holidays {
+        if (-not $cmbCountry.SelectedItem) { return }
+        $form.UseWaitCursor = $true
+        $state.Holidays = @()
+        $list.Items.Clear()
+        $btnCreate.Enabled = $false
+        $lblStatus.Text = 'Loading holidays...'
         $form.Refresh()
-
-        $ExistingSchedules = @(Get-CsOnlineSchedule -ErrorAction Stop)
-        $ExistingNames = @($ExistingSchedules | ForEach-Object { $_.Name })
-
-        $counter = 0
-        $Years = $startYear..$endYear
-
-        foreach ($y in $Years) {
-            $apiUrl = "https://date.nager.at/api/v3/PublicHolidays/$y/$CountryCode"
-            
-            try {
-                $response = Invoke-RestMethod -Uri $apiUrl -Method Get -ErrorAction Stop
-                
-                foreach ($h in $response) {
-                    $HolidayName = $h.localName
-                    $FullScheduleName = "$Prefix - $HolidayName ($y)"
-
-                    if ($ExistingNames -contains $FullScheduleName) { continue }
-
-                    $StartDate = [datetime]::ParseExact($h.date, "yyyy-MM-dd", [Globalization.CultureInfo]::InvariantCulture)
-                    $EndDate = $StartDate.AddDays(1)
-
-                    $Range = New-CsOnlineDateTimeRange -Start ($StartDate.ToString("d/M/yyyy")) -End ($EndDate.ToString("d/M/yyyy"))
-                    
-                    New-CsOnlineSchedule -Name $FullScheduleName -FixedSchedule -DateTimeRanges @($Range) | Out-Null
-                    $txtLog.AppendText("Created: $FullScheduleName`r`n")
-                    $form.Refresh()
-                    $counter++
-                }
+        $code = $cmbCountry.SelectedItem.countryCode
+        try {
+            $entries = foreach ($y in ([int]$numFrom.Value)..([int]$numTo.Value)) {
+                $key = "PublicHolidays/$y/$code"
+                if (-not $state.Cache.ContainsKey($key)) { $state.Cache[$key] = @(Get-HolidayData $key) }
+                $state.Cache[$key]
             }
-            catch {
-                $msg = "Notice for year " + $y + ": No data or API unreachable.`r`n"
-                $txtLog.AppendText($msg)
-            }
+            $all = @(ConvertTo-Holiday $entries $code)
+            $state.Holidays = @($all | Where-Object { $_.Date -ge (Get-Date).Date })
+            $previous = $(if ($cmbRegion.SelectedItem) { $cmbRegion.SelectedItem.Code })
+            $regions = @([pscustomobject]@{ Code = ''; Label = 'Nationwide holidays only' }) + @($all | ForEach-Object { $_.Regions } | Sort-Object -Unique | ForEach-Object {
+                [pscustomobject]@{ Code = $_; Label = $(if ($RegionNames[$_]) { $RegionNames[$_] } else { $_ }) }
+            } | Sort-Object Label)
+            $state.Filling = $true
+            $cmbRegion.DisplayMember = 'Label'
+            $cmbRegion.Items.Clear()
+            $cmbRegion.Items.AddRange($regions)
+            $cmbRegion.SelectedIndex = [Math]::Max(0, [array]::IndexOf(@($regions.Code), $previous))
+            Update-List
+        } catch {
+            $lblStatus.Text = 'Could not load the holidays. Check your connection and press Reload.'
+            Write-Log "ERROR: $($_.Exception.Message)"
+        } finally {
+            $state.Filling = $false
+            $form.UseWaitCursor = $false
         }
-
-        $txtLog.AppendText("`r`nDone! $counter holiday schedules imported successfully.")
-        [System.Windows.Forms.MessageBox]::Show("Holidays were successfully created in Teams!", "Success", [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Information)
     }
-    catch {
-        [System.Windows.Forms.MessageBox]::Show("An error occurred: $_", "Error", [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Error)
-        $txtLog.AppendText("Error: $_`r`n")
+    function Update-Countries {
+        try {
+            $lblStatus.Text = 'Loading countries...'
+            $form.Refresh()
+            $countries = @(Get-HolidayData 'AvailableCountries' | Sort-Object name)
+            $state.Filling = $true
+            $cmbCountry.DisplayMember = 'name'
+            $cmbCountry.Items.Clear()
+            $cmbCountry.Items.AddRange($countries)
+            $cmbCountry.SelectedIndex = [Math]::Max(0, [array]::IndexOf(@($countries.countryCode), [Globalization.RegionInfo]::CurrentRegion.TwoLetterISORegionName))
+        } catch {
+            $lblStatus.Text = 'Could not load the countries. Check your connection and press Reload.'
+            Write-Log "ERROR: $($_.Exception.Message)"
+        } finally { $state.Filling = $false }
+        Update-Holidays
     }
-    $btnRun.Enabled = $true
-})
 
-[void]$form.ShowDialog()
+    $cmbCountry.Add_SelectedIndexChanged({ if (-not $state.Filling) { Update-Holidays } })
+    $cmbRegion.Add_SelectedIndexChanged({ if (-not $state.Filling) { Update-List } })
+    $numFrom.Add_ValueChanged({ if ($numTo.Value -lt $numFrom.Value) { $numTo.Value = $numFrom.Value } else { Update-Holidays } })
+    $numTo.Add_ValueChanged({ if ($numFrom.Value -gt $numTo.Value) { $numFrom.Value = $numTo.Value } else { Update-Holidays } })
+    $btnReload.Add_Click({ $state.Cache.Clear(); if ($cmbCountry.Items.Count) { Update-Holidays } else { Update-Countries } })
+    # ItemCheck fires before the box changes, so the new state has to be added by hand.
+    $list.Add_ItemCheck({ if (-not $state.Filling) { Update-Count ($list.CheckedItems.Count + $(if ($_.NewValue -eq 'Checked') { 1 } else { -1 })) } })
+
+    $btnCreate.Add_Click({
+        $selected = @($list.CheckedIndices | ForEach-Object { $state.Holidays[$_] })
+        $inputs = $cmbCountry, $cmbRegion, $numFrom, $numTo, $btnReload, $list, $btnCreate
+        $inputs | ForEach-Object { $_.Enabled = $false }
+        try {
+            if (-not (Get-Command Connect-MicrosoftTeams -ErrorAction SilentlyContinue)) {
+                if ((Show-Message "This needs Microsoft's PowerShell module 'MicrosoftTeams'. Install it now for your user from the PowerShell Gallery?" 'YesNo' 'Question') -ne 'Yes') { Write-Log 'Cancelled, nothing was changed.'; return }
+                Write-Log 'Installing the MicrosoftTeams module, this can take a few minutes...'
+                if ($PSVersionTable.PSVersion.Major -lt 6) { Install-PackageProvider NuGet -MinimumVersion 2.8.5.201 -Scope CurrentUser -Force -ErrorAction Stop | Out-Null }
+                Install-Module MicrosoftTeams -Scope CurrentUser -Force -AllowClobber -ErrorAction Stop
+            }
+            Write-Log 'Waiting for the Microsoft sign-in...'
+            $connection = Connect-MicrosoftTeams -ErrorAction Stop
+            $state.Connected = $true
+            if ((Show-Message "Create $($selected.Count) holiday schedules in Teams, signed in as $($connection.Account)?" 'YesNo' 'Question') -ne 'Yes') { Write-Log 'Cancelled, nothing was changed.'; return }
+            $result = New-TeamsHoliday $selected { param($Text) Write-Log $Text }
+            $summary = "$($result.Created) created, $($result.Skipped) already there, $($result.Failed) failed."
+            Write-Log $summary
+            $null = Show-Message $summary 'OK' $(if ($result.Failed) { 'Warning' } else { 'Information' })
+        } catch {
+            Write-Log "ERROR: $($_.Exception.Message)"
+            $null = Show-Message $_.Exception.Message 'OK' 'Error'
+        } finally {
+            $inputs | ForEach-Object { $_.Enabled = $true }
+        }
+    })
+    $form.Add_Shown({ Write-Log 'Ready. Nothing is written to Teams before you confirm.'; Update-Countries; if ($OnShown) { & $OnShown } })
+    try { [void]$form.ShowDialog() } finally {
+        if ($state.Connected) { Disconnect-MicrosoftTeams -ErrorAction SilentlyContinue | Out-Null }
+        $form.Dispose()
+    }
+}
+
+if ($MyInvocation.InvocationName -ne '.') { Show-HolidayForm }

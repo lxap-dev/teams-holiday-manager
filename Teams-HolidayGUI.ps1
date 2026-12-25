@@ -231,7 +231,7 @@ $globalCountries = [ordered]@{
 foreach ($key in $globalCountries.Keys) {
     $cmbCountry.Items.Add($key) | Out-Null
 }
-$cmbCountry.SelectedIndex = 33 # Default to Germany
+$cmbCountry.SelectedItem = "Germany (DE)"
 $form.Controls.Add($cmbCountry)
 
 # --- OPTIONS ---
